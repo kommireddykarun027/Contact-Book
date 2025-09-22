@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Responsive Contact Book</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f7f9fc;
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            width: 100%;
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        input {
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-size: 16px;
+        }
+
+        button {
+            padding: 10px;
+            border: none;
+            border-radius: 6px;
+            background: #007bff;
+            color: white;
+            cursor: pointer;
+            font-size: 16px;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: #0056b3;
+        }
+
+        .contact-list {
+            margin-top: 10px;
+        }
+
+        .contact-card {
+            background: #f1f3f6;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .contact-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .delete-btn {
+            background: #dc3545;
+            padding: 6px 12px;
+            font-size: 14px;
+            border-radius: 6px;
+        }
+
+        .delete-btn:hover {
+            background: #b02a37;
+        }
+
+        /* Pagination */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .pagination button {
+            padding: 6px 12px;
+            font-size: 14px;
+            background: #6c757d;
+        }
+
+        .pagination button.active {
+            background: #007bff;
+        }
+
+        @media (max-width: 600px) {
+            .contact-card {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+
+            .delete-btn {
+                align-self: flex-end;
+                margin-top: 5px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h2>📖 Contact Book</h2>
+        <form id="contactForm">
+            <input type="text" id="name" placeholder="Name" required>
+            <input type="email" id="email" placeholder="Email" required>
+            <input type="text" id="phone" placeholder="Phone (10 digits)" required>
+            <button type="submit">Add Contact</button>
+        </form>
+
+        <div class="contact-list" id="contactList"></div>
+        <div class="pagination" id="pagination"></div>
+    </div>
+
+    <script>
+        const form = document.getElementById("contactForm");
+        const contactList = document.getElementById("contactList");
+        const pagination = document.getElementById("pagination");
+
+        let contacts = JSON.parse(localStorage.getItem("contacts")) || [];
+        let currentPage = 1;
+        const itemsPerPage = 5;
+
+        // Validate Email
+        function isValidEmail(email) {
+            return /^[^@]+@[^@]+\.[^@]+$/.test(email);
+        }
+
+        // Validate Phone
+        function isValidPhone(phone) {
+            return /^[0-9]{10}$/.test(phone);
+        }
+
+        // Render contacts
+        function renderContacts() {
+            contactList.innerHTML = "";
+
+            let start = (currentPage - 1) * itemsPerPage;
+            let end = start + itemsPerPage;
+            let paginatedContacts = contacts.slice(start, end);
+
+            paginatedContacts.forEach((c, index) => {
+                const div = document.createElement("div");
+                div.className = "contact-card";
+                div.innerHTML = `
+          <div class="contact-info">
+            <strong>${c.name}</strong>
+            <span>${c.email}</span>
+            <span>${c.phone}</span>
+          </div>
+          <button class="delete-btn" onclick="deleteContact(${start + index})">Delete</button>
+        `;
+                contactList.appendChild(div);
+            });
+
+            renderPagination();
+        }
+
+        // Render pagination
+        function renderPagination() {
+            pagination.innerHTML = "";
+            let totalPages = Math.ceil(contacts.length / itemsPerPage);
+
+            for (let i = 1; i <= totalPages; i++) {
+                let btn = document.createElement("button");
+                btn.textContent = i;
+                btn.className = i === currentPage ? "active" : "";
+                btn.onclick = () => {
+                    currentPage = i;
+                    renderContacts();
+                };
+                pagination.appendChild(btn);
+            }
+        }
+
+        // Add Contact
+        form.addEventListener("submit", (e) => {
+            e.preventDefault();
+            const name = document.getElementById("name").value.trim();
+            const email = document.getElementById("email").value.trim();
+            const phone = document.getElementById("phone").value.trim();
+
+            if (!isValidEmail(email)) {
+                alert("Invalid Email Format");
+                return;
+            }
+            if (!isValidPhone(phone)) {
+                alert("Phone must be 10 digits");
+                return;
+            }
+
+            contacts.push({
+                name,
+                email,
+                phone
+            });
+            localStorage.setItem("contacts", JSON.stringify(contacts));
+            form.reset();
+            renderContacts();
+        });
+
+        // Delete Contact
+        function deleteContact(index) {
+            contacts.splice(index, 1);
+            localStorage.setItem("contacts", JSON.stringify(contacts));
+            renderContacts();
+        }
+
+        window.deleteContact = deleteContact;
+
+        // Initial render
+        renderContacts();
+    </script>
+</body>
+
+</html>
